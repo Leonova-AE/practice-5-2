@@ -83,4 +83,70 @@ describe('Временное сообщение', () => {
 
   // Задание 2: добавьте собственные тесты, руководствуясь контрактом README.
   // Не меняйте тесты-образцы. Сначала запускайте свои тесты на исходном модуле.
+    it('T2: сообщение сохраняется до окончания интервала', () => {
+    vi.useFakeTimers();
+
+    const texts: string[] = [];
+    const message = createTemporaryMessage(1000, text => texts.push(text));
+
+    message.show(new Error('Ошибка A'));
+
+    vi.advanceTimersByTime(999);
+    expect(texts).toEqual(['Ошибка A']);
+
+    vi.advanceTimersByTime(1);
+    expect(texts).toEqual(['Ошибка A', '']);
+  });
+
+    it('T3: новое сообщение получает полный интервал', () => {
+    vi.useFakeTimers();
+
+    const texts: string[] = [];
+    const message = createTemporaryMessage(1000, text => texts.push(text));
+
+    message.show(new Error('Ошибка A'));
+
+    vi.advanceTimersByTime(500);
+
+    message.show(new Error('Ошибка B'));
+
+    vi.advanceTimersByTime(500);
+    expect(texts).toEqual(['Ошибка A', 'Ошибка B']);
+
+    vi.advanceTimersByTime(499);
+    expect(texts).toEqual(['Ошибка A', 'Ошибка B']);
+
+    vi.advanceTimersByTime(1);
+    expect(texts).toEqual(['Ошибка A', 'Ошибка B', '']);
+  });
+
+    it('T4: обрабатывает значение, не являющееся Error', () => {
+    vi.useFakeTimers();
+
+    const texts: string[] = [];
+    const message = createTemporaryMessage(1000, text => texts.push(text));
+
+    message.show('Некорректное значение');
+
+    expect(texts).toEqual(['Неизвестная ошибка']);
+  });
+
+    it('T5: ручная очистка отменяет запланированный таймер', () => {
+    vi.useFakeTimers();
+
+    const texts: string[] = [];
+    const message = createTemporaryMessage(1000, text => texts.push(text));
+
+    message.show(new Error('Ошибка A'));
+
+    vi.advanceTimersByTime(400);
+
+    message.clear();
+
+    expect(texts).toEqual(['Ошибка A', '']);
+
+    vi.advanceTimersByTime(1000);
+
+    expect(texts).toEqual(['Ошибка A', '']);
+  });
 });
